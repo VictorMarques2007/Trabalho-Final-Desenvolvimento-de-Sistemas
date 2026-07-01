@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Materiais para Obra Residencial</title>
+<style>
+  :root {
+    --azul: #2c5f8a;
+    --azul-escuro: #1d4063;
+    --cinza-fundo: #f4f6f8;
+    --borda: #d7dde3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--cinza-fundo);
+    margin: 0;
+    padding: 24px;
+    color: #222;
+  }
+  h1 { color: var(--azul-escuro); margin-bottom: 4px; }
+  .subtitulo { color: #555; margin-top: 0; margin-bottom: 24px; }
+  .container { max-width: 900px; margin: 0 auto; }
+  .card {
+    background: #fff;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .card h2 { margin-top: 0; color: var(--azul-escuro); font-size: 1.2rem; }
+  label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; margin-top: 12px; }
+  input[type=text], input[type=number] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+    font-size: 0.95rem;
+  }
+  .linha { display: flex; gap: 12px; flex-wrap: wrap; }
+  .linha > div { flex: 1; min-width: 120px; }
+  .parede {
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    padding: 14px;
+    margin-top: 14px;
+    background: #fafbfc;
+    position: relative;
+  }
+  .parede h3 { margin: 0 0 8px 0; font-size: 1rem; color: var(--azul); }
+  .checkbox-linha { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .checkbox-linha input { width: auto; }
+  .checkbox-linha label { margin: 0; }
+  .extra-campos { display: none; gap: 12px; margin-top: 8px; }
+  .extra-campos.visivel { display: flex; }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .btn-primario { background: var(--azul); color: #fff; }
+  .btn-primario:hover { background: var(--azul-escuro); }
+  .btn-secundario { background: #e7edf2; color: var(--azul-escuro); }
+  .btn-secundario:hover { background: #d8e1e8; }
+  .btn-remover { background: #fbeaea; color: #b3302f; padding: 5px 10px; font-size: 0.8rem; position: absolute; top: 12px; right: 12px; }
+  .acoes { margin-top: 18px; display: flex; gap: 10px; }
+  .resultado {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: #eaf6ec;
+    border: 1px solid #b9ddc0;
+    display: none;
+  }
+  .resultado.visivel { display: block; }
+  .resultado strong { color: #1f6630; }
+  .erro {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: #fbeaea;
+    border: 1px solid #e3b3b1;
+    color: #b3302f;
+    display: none;
+  }
+  .erro.visivel { display: block; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borda); font-size: 0.9rem; }
+  th { color: var(--azul-escuro); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Calculadora de Materiais para Obra Residencial</h1>
+  <p class="subtitulo">Informe a planta da casa (paredes) e receba o orçamento de concreto e tijolos.</p>
+
+  <!-- ETAPA 1: tela de submissao do orcamento -->
+  <div class="card">
+    <h2>Nova solicitação de orçamento</h2>
+
+    <label for="nomeUsuario">Nome do solicitante</label>
+    <input type="text" id="nomeUsuario" placeholder="Ex: Maria Souza">
+
+    <div class="linha">
+      <div>
+        <label for="alturaViga">Altura da viga (m)</label>
+        <input type="number" id="alturaViga" step="0.01" value="0.3">
+      </div>
+      <div>
+        <label for="alturaTijolo">Altura do tijolo (m)</label>
+        <input type="number" id="alturaTijolo" step="0.01" value="0.19">
+      </div>
+      <div>
+        <label for="larguraTijolo">Largura do tijolo (m)</label>
+        <input type="number" id="larguraTijolo" step="0.01" value="0.09">
+      </div>
+    </div>
+
+    <h3 style="margin-top:20px; color: var(--azul-escuro);">Paredes da planta</h3>
+    <div id="listaParedes"></div>
+
+    <div class="acoes">
+      <button type="button" class="btn-secundario" id="btnAddParede">+ Adicionar parede</button>
+      <button type="button" class="btn-primario" id="btnEnviar">Calcular e salvar orçamento</button>
+    </div>
+
+    <div class="resultado" id="resultado"></div>
+    <div class="erro" id="erro"></div>
+  </div>
+
+  <!-- Busca de orcamentos ja salvos -->
+  <div class="card">
+    <h2>Consultar orçamento já realizado</h2>
+    <div class="linha">
+      <div>
+        <label for="buscaNumero">Número do orçamento</label>
+        <input type="text" id="buscaNumero" placeholder="Ex: 1">
+      </div>
+      <div>
+        <label for="buscaNome">ou nome do solicitante</label>
+        <input type="text" id="buscaNome" placeholder="Ex: Maria">
+      </div>
+    </div>
+    <div class="acoes">
+      <button type="button" class="btn-secundario" id="btnBuscar">Buscar</button>
+    </div>
+    <table id="tabelaResultados" style="display:none;">
+      <thead>
+        <tr>
+          <th>Número</th>
+          <th>Solicitante</th>
+          <th>Volume concreto (m³)</th>
+          <th>Qtd. tijolos</th>
+          <th>Data</th>
+        </tr>
+      </thead>
+      <tbody id="corpoTabela"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let contadorParedes = 0;
+
+function criarLinhaParede() {
+  contadorParedes++;
+  const id = contadorParedes;
+  const div = document.createElement('div');
+  div.className = 'parede';
+  div.dataset.id = id;
+  div.innerHTML = `
+    <button type="button" class="btn-remover" onclick="removerParede(${id})">Remover</button>
+    <h3>Parede ${id}</h3>
+    <div class="linha">
+      <div>
+        <label>Comprimento (m)</label>
+        <input type="number" step="0.01" class="comprimento" value="4">
+      </div>
+      <div>
+        <label>Altura (m)</label>
+        <input type="number" step="0.01" class="altura" value="2.8">
+      </div>
+      <div>
+        <label>Espessura (m)</label>
+        <input type="number" step="0.01" class="espessura" value="0.15">
+      </div>
+    </div>
+
+    <div class="checkbox-linha">
+      <input type="checkbox" class="temPorta" onchange="toggleExtra(this, 'porta-${id}')">
+      <label>Possui porta</label>
+    </div>
+    <div class="extra-campos" id="porta-${id}">
+      <div>
+        <label>Altura da porta (m)</label>
+        <input type="number" step="0.01" class="alturaPorta" value="2.1">
+      </div>
+      <div>
+        <label>Largura da porta (m)</label>
+        <input type="number" step="0.01" class="larguraPorta" value="0.8">
+      </div>
+    </div>
+
+    <div class="checkbox-linha">
+      <input type="checkbox" class="temJanela" onchange="toggleExtra(this, 'janela-${id}')">
+      <label>Possui janela</label>
+    </div>
+    <div class="extra-campos" id="janela-${id}">
+      <div>
+        <label>Altura da janela (m)</label>
+        <input type="number" step="0.01" class="alturaJanela" value="1.2">
+      </div>
+      <div>
+        <label>Largura da janela (m)</label>
+        <input type="number" step="0.01" class="larguraJanela" value="1.2">
+      </div>
+    </div>
+  `;
+  document.getElementById('listaParedes').appendChild(div);
+}
+
+function toggleExtra(checkbox, idCampo) {
+  document.getElementById(idCampo).classList.toggle('visivel', checkbox.checked);
+}
+
+function removerParede(id) {
+  const el = document.querySelector(`.parede[data-id="${id}"]`);
+  if (el) el.remove();
+}
+
+function coletarParedes() {
+  const paredes = [];
+  document.querySelectorAll('.parede').forEach(div => {
+    paredes.push({
+      comprimento: parseFloat(div.querySelector('.comprimento').value) || 0,
+      altura: parseFloat(div.querySelector('.altura').value) || 0,
+      espessura: parseFloat(div.querySelector('.espessura').value) || 0,
+      temPorta: div.querySelector('.temPorta').checked,
+      alturaPorta: parseFloat(div.querySelector('.alturaPorta').value) || 0,
+      larguraPorta: parseFloat(div.querySelector('.larguraPorta').value) || 0,
+      temJanela: div.querySelector('.temJanela').checked,
+      alturaJanela: parseFloat(div.querySelector('.alturaJanela').value) || 0,
+      larguraJanela: parseFloat(div.querySelector('.larguraJanela').value) || 0
+    });
+  });
+  return paredes;
+}
+
+document.getElementById('btnAddParede').addEventListener('click', criarLinhaParede);
+
+document.getElementById('btnEnviar').addEventListener('click', async () => {
+  const resultadoEl = document.getElementById('resultado');
+  const erroEl = document.getElementById('erro');
+  resultadoEl.classList.remove('visivel');
+  erroEl.classList.remove('visivel');
+
+  const nomeUsuario = document.getElementById('nomeUsuario').value.trim();
+  const paredes = coletarParedes();
+
+  if (!nomeUsuario) {
+    erroEl.textContent = 'Informe o nome do solicitante.';
+    erroEl.classList.add('visivel');
+    return;
+  }
+  if (paredes.length === 0) {
+    erroEl.textContent = 'Adicione pelo menos uma parede da planta.';
+    erroEl.classList.add('visivel');
+    return;
+  }
+
+  const payload = {
+    nomeUsuario: nomeUsuario,
+    paredes: paredes,
+    alturaViga: parseFloat(document.getElementById('alturaViga').value) || 0,
+    alturaTijolo: parseFloat(document.getElementById('alturaTijolo').value) || 0,
+    larguraTijolo: parseFloat(document.getElementById('larguraTijolo').value) || 0
+  };
+
+  try {
+    const resp = await fetch('/obra/orcamento', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (!resp.ok) {
+      throw new Error('Falha ao calcular orçamento (HTTP ' + resp.status + ')');
+    }
+
+    const orcamento = await resp.json();
+    resultadoEl.innerHTML = `
+      Orçamento <strong>nº ${orcamento.id}</strong> salvo com sucesso!<br>
+      Volume de concreto: <strong>${orcamento.volumeConcreto.toFixed(3)} m³</strong><br>
+      Quantidade de tijolos: <strong>${orcamento.quantidadeTijolos}</strong>
+    `;
+    resultadoEl.classList.add('visivel');
+  } catch (e) {
+    erroEl.textContent = e.message;
+    erroEl.classList.add('visivel');
+  }
+});
+
+document.getElementById('btnBuscar').addEventListener('click', async () => {
+  const numero = document.getElementById('buscaNumero').value.trim();
+  const nome = document.getElementById('buscaNome').value.trim();
+  const tabela = document.getElementById('tabelaResultados');
+  const corpo = document.getElementById('corpoTabela');
+  corpo.innerHTML = '';
+
+  try {
+    let resultados = [];
+
+    if (numero) {
+      const resp = await fetch('/obra/orcamento/' + encodeURIComponent(numero));
+      if (resp.ok) {
+        resultados = [await resp.json()];
+      }
+    } else if (nome) {
+      const resp = await fetch('/obra/orcamento/buscar?nome=' + encodeURIComponent(nome));
+      if (resp.ok) {
+        resultados = await resp.json();
+      }
+    } else {
+      const resp = await fetch('/obra/orcamento');
+      if (resp.ok) {
+        resultados = await resp.json();
+      }
+    }
+
+    if (resultados.length === 0) {
+      tabela.style.display = 'none';
+      alert('Nenhum orçamento encontrado.');
+      return;
+    }
+
+    resultados.forEach(o => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${o.id}</td>
+        <td>${o.nomeUsuario}</td>
+        <td>${o.volumeConcreto.toFixed(3)}</td>
+        <td>${o.quantidadeTijolos}</td>
+        <td>${o.dataCriacao ? o.dataCriacao.replace('T', ' ').substring(0, 16) : ''}</td>
+      `;
+      corpo.appendChild(tr);
+    });
+    tabela.style.display = 'table';
+  } catch (e) {
+    alert('Erro ao buscar orçamento: ' + e.message);
+  }
+});
+
+// Comeca com uma parede ja visivel para facilitar o uso
+criarLinhaParede();
+</script>
+</body>
+</html>
